@@ -90,12 +90,10 @@ MainWindow::MainWindow(QWidget *parent)
     postSender(new PostRequestSender(this)),
     m_siStation(new SportIdent::SportIdentStation(this)),
     maxFileNr(4),
-    flag_need_save(false),
     m_document(nullptr),
     m_csvImporter(new CsvImporter(this)),
     m_modelsInitialized(false),
     m_tablesConnected(false),
-    m_isModified(false),
     m_updatingTable(false)
 {
     ui->setupUi(this);
@@ -188,10 +186,7 @@ void MainWindow::closeCurrentDocument()
         DatabaseManager::instance().closeDatabase();
 
         // Сбрасываем флаги
-        m_isModified = false;
-        //m_currentFilePath.clear();
         currentFilePath.clear();
-        flag_need_save = false;
     }
 }
 
@@ -229,25 +224,6 @@ void MainWindow::loadSettings()
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
-    if (flag_need_save){
-        QString titleBox = "Вопрос";
-        QString fileName = (this->currentFilePath != "")? " ["+this->currentFilePath +"]" : "";
-        QString question = "Сохранить изменения в файл"+ fileName +"?";
-        QMessageBox::StandardButton button =
-            QMessageBox::question(this,titleBox,question,QMessageBox::Save | QMessageBox::No | QMessageBox::Cancel );
-        switch (button) {
-        case QMessageBox::Cancel:
-            e->ignore();
-            return;
-            break;
-        case QMessageBox::Save:
-            on_act_save_triggered();
-            break;
-        default:
-            break;
-        }
-    }
-
     // программа закрывается
     saveSettings();
     QMainWindow::closeEvent(e);
@@ -1338,7 +1314,7 @@ void MainWindow::refreshAllTables()
 {
     qDebug() << "\n=== ВЫЗОВ refreshAllTables() ===";
 
-    if (!m_document->isOpen()) {
+    if (!m_document || m_document->isOpen()) {
         qDebug() << "Документ не открыт, пропускаю обновление";
         return;
     }
@@ -1575,8 +1551,6 @@ void MainWindow::initActionsConnections()
     //connect(ui->act_preparation, &QAction::triggered, this, &MainWindow::onShowPrep);
     connect(ui->act_save_as, &QAction::triggered, this, &MainWindow::SaveAsDocument,
             Qt::UniqueConnection);
-    connect(ui->act_save, &QAction::triggered, this, &MainWindow::SaveDocument,
-            Qt::UniqueConnection);
 
     connect(ui->act_info, &QAction::triggered, this, &MainWindow::act_info_triggered);
 
@@ -1627,7 +1601,6 @@ void MainWindow::setupConnections()
     // Документ
     connect(m_document, &Document::documentOpened, this, &MainWindow::onDocumentOpened);
     connect(m_document, &Document::documentClosed, this, &MainWindow::onDocumentClosed);
-    connect(m_document, &Document::documentModified, this, &MainWindow::onDocumentModified);
 
     // Вкладки
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
@@ -1938,16 +1911,6 @@ void MainWindow::connectModelsToWidgets()
         ui->tableOrg->resizeColumnsToContents();
         ui->tableResult->resizeColumnsToContents();
     });
-}
-
-void MainWindow::on_act_save_triggered()
-{
-    if ((!currentFilePath.isEmpty()) && (QFile(currentFilePath).exists()))
-        //saveSE(currentFilePath);
-        this->SaveDocument();
-    else
-        //on_act_save_as_triggered();
-        this->SaveAsDocument();
 }
 
 void MainWindow::onAct_import_csv_orgeo_ru_triggered()
@@ -2374,7 +2337,6 @@ void MainWindow::onDocumentClosed()
     // Сбрасываем флаги
     m_modelsInitialized = false;
     m_tablesConnected = false;
-    m_isModified = false;
     m_currentTable = "participants";
 
     updateWindowTitle();
@@ -2383,19 +2345,8 @@ void MainWindow::onDocumentClosed()
     qDebug() << "Документ закрыт\n";
 }
 
-void MainWindow::onDocumentModified(bool modified)
-{
-    m_isModified = modified;
-    //ui->act_save->setEnabled(modified);
-    updateWindowTitle();
-}
-
 void MainWindow::onNewDocument()
 {
-    if (!confirmUnsavedChanges()) {
-        return;
-    }
-
     // Закрываем текущий документ
     closeCurrentDocument();
 
@@ -2425,10 +2376,6 @@ void MainWindow::onNewDocument()
 
 void MainWindow::OpenTEvent(QString fpath)
 {
-    if (!confirmUnsavedChanges()) {
-        return;
-    }
-
     // Закрываем текущий документ
     closeCurrentDocument();
 
@@ -2450,10 +2397,6 @@ void MainWindow::OpenTEvent(QString fpath)
 
 void MainWindow::onOpenDocument()
 {
-    if (!confirmUnsavedChanges()) {
-        return;
-    }
-
     QString defaultPath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     QString filePath = QFileDialog::getOpenFileName(this,
                                                     tr("Открыть файл соревнования"),
@@ -2465,18 +2408,11 @@ void MainWindow::onOpenDocument()
     }
 }
 
-bool MainWindow::SaveDocument()
-{
-    if (!m_document->isOpen()) {
-        return false;
-    }
-
-    return m_document->save();
-}
-
 bool MainWindow::SaveAsDocument()
 {
-    if (!m_document->isOpen()) {
+    if (!m_document || !m_document->isOpen()) {
+        QMessageBox::warning(this, tr("Параметры соревнования"),
+                             tr("Сначала откройте или создайте соревнование."));
         return false;
     }
 
@@ -2493,29 +2429,9 @@ bool MainWindow::SaveAsDocument()
     return false;
 }
 
-bool MainWindow::confirmUnsavedChanges()
-{
-    if (m_isModified) {
-        QMessageBox::StandardButton reply = QMessageBox::question(this,
-                                                                  tr("Нерасохраненные изменения"),
-                                                                  tr("Документ содержит несохраненные изменения. Сохранить?"),
-                                                                  QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-
-        if (reply == QMessageBox::Save) {
-            return SaveDocument();
-        } else if (reply == QMessageBox::Cancel) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 void MainWindow::onCloseDocument()
 {
-    if (confirmUnsavedChanges()) {
-        closeCurrentDocument();
-    }
+    return;
 }
 
 void MainWindow::on_act_undo_triggered()
@@ -3110,7 +3026,7 @@ QDialog* MainWindow::createEditDialogResult(const QString& tableName, qint64 rec
 
 void MainWindow::onEditRecord()
 {
-    if (!m_document->isOpen()) {
+    if (!m_document || !m_document->isOpen()) {
         return;
     }
 
@@ -3180,7 +3096,7 @@ void MainWindow::onDoubleClickRecord(const QModelIndex& index)
 
 void MainWindow::onDeleteRecord()
 {
-    if (!m_document->isOpen()) {
+    if (!m_document || !m_document->isOpen()) {
         return;
     }
 
@@ -3235,7 +3151,7 @@ QTableView* MainWindow::getCurrentTableView() const
 
 void MainWindow::onTabChanged(int index)
 {
-    if (!m_document->isOpen()) {
+    if (!m_document || !m_document->isOpen()) {
         return;
     }
 
@@ -3264,9 +3180,6 @@ void MainWindow::updateStatusBar()
                      .arg(m_document->competitionName())
                      .arg(participantCount);
 
-        if (m_isModified) {
-            status += " [*]";
-        }
     } else {
         status = tr("Документ не открыт");
     }
@@ -3283,10 +3196,6 @@ void MainWindow::updateWindowTitle()
 
         if (!m_document->filePath().isEmpty()) {
             title = QString("%1 - %2").arg(QFileInfo(m_document->filePath()).fileName(),title);
-        }
-
-        if (m_isModified) {
-            title += " [*]";
         }
     }
 

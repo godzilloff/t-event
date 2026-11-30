@@ -88,12 +88,10 @@ private slots:
     // Документ
     void onDocumentOpened();
     void onDocumentClosed();
-    void onDocumentModified(bool modified);
 
     // Файловые операции
     void onNewDocument();
     void onOpenDocument();
-    bool SaveDocument();
     bool SaveAsDocument();
     void onCloseDocument();
 
@@ -142,8 +140,6 @@ private slots:
     // void on_act_save_as_triggered();
     // void onTablePerson_dblclk(const QModelIndex &index);
     // void onTableResult_dblclk(const QModelIndex &index);
-    // void saveSE(const QString path);
-    void on_act_save_triggered();
     void updateTime();
     // void on_onOpenCsvSecretarStOne_triggered();
     // void on_onOpenCsvSecretarStTwo_triggered();
@@ -208,9 +204,6 @@ private:
     void updateRecentActionList();
     void updateWindowTitle();
     void updateStatusBar();
-    void needSave();
-    void notNeedSave();
-    bool confirmUnsavedChanges();
     void logMessage(const QString& message);
 
     // Импорт CSV
@@ -275,7 +268,6 @@ private:
     QMenu* recentFilesMenu;
     QList<QAction*> recentFileActionList;
     QString currentFilePath;
-    bool flag_need_save;
     Document* m_document;
     CsvImporter* m_csvImporter;
 
@@ -298,7 +290,6 @@ private:
     bool m_modelsInitialized;
     bool m_tablesConnected;
     QString m_currentTable;
-    bool m_isModified;
     bool m_updatingTable; // Флаг для предотвращения рекурсивных обновлений
     QSet<QString> m_tablesBeingRefreshed; // Какие таблицы сейчас обновляются
 };

@@ -204,7 +204,6 @@ Ctrl+P — печать выделенного результата</string>
      <addaction name="menu_SecretarST"/>
     </widget>
     <addaction name="act_new"/>
-    <addaction name="act_save"/>
     <addaction name="act_open"/>
     <addaction name="act_save_as"/>
     <addaction name="act_info"/>
@@ -301,7 +300,6 @@ Ctrl+P — печать выделенного результата</string>
     <bool>false</bool>
    </attribute>
    <addaction name="act_new"/>
-   <addaction name="act_save"/>
    <addaction name="act_open"/>
    <addaction name="act_info"/>
    <addaction name="act_connect_comport"/>
@@ -326,18 +324,6 @@ Ctrl+P — печать выделенного результата</string>
     <string>Ctrl+N</string>
    </property>
   </action>
-  <action name="act_save">
-   <property name="icon">
-    <iconset resource="../resource.qrc">
-     <normaloff>:/rec/img/save.svg</normaloff>:/rec/img/save.svg</iconset>
-   </property>
-   <property name="text">
-    <string>Сохранить</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+S</string>
-   </property>
-  </action>
   <action name="act_open">
    <property name="icon">
     <iconset resource="../resource.qrc">
@@ -351,6 +337,10 @@ Ctrl+P — печать выделенного результата</string>
    </property>
   </action>
   <action name="act_save_as">
+   <property name="icon">
+    <iconset resource="../resource.qrc">
+     <normaloff>:/rec/img/save.svg</normaloff>:/rec/img/save.svg</iconset>
+   </property>
    <property name="text">
     <string>Сохранить как...</string>
    </property>
