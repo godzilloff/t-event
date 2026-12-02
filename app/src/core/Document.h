@@ -52,16 +52,12 @@ public:
     bool exportToCsv(const QString& filePath, const QString& tableName);
 
     // Информация о документе
-    bool isModified() const { return m_isModified; }
     bool isOpen() const { return m_isOpen; }
     QString filePath() const { return m_filePath; }
     QString fileName() const;
     QString competitionName() const { return m_competitionName; }
     qint64 competitionId() const { return m_competitionId; }
     QString databasePath() const;
-
-    // Установка состояния изменений
-    void setModified(bool modified);
 
     // CRUD операции с undo/redo
     qint64 insertRecord(const QString& tableName, const QHash<QString, QVariant>& data);
@@ -95,7 +91,7 @@ signals:
     void documentOpened(const QString& filePath);
     void documentSaved(const QString& filePath);
     void documentClosed();
-    void documentModified(bool modified);
+
     void recordInserted(const QString& tableName, qint64 id);
     void recordUpdated(const QString& tableName, qint64 id);
     void recordDeleted(const QString& tableName, qint64 id);
@@ -111,7 +107,6 @@ private:
     QDate m_competitionDate;
     qint64 m_competitionId = -1;
     bool m_isOpen = false;
-    bool m_isModified = false;
 
     // Кэш для отслеживания изменений
     QHash<QString, QHash<qint64, QHash<QString, QVariant>>> m_originalData;

@@ -67,7 +67,6 @@ bool Document::createNew(const QString& filePath)
 
     m_filePath = actualPath;
     m_isOpen = true;
-    m_isModified = false;
 
     loadCompetitionInfo();
 
@@ -95,7 +94,6 @@ bool Document::open(const QString& filePath)
 
     m_filePath = filePath;
     m_isOpen = true;
-    m_isModified = false;
 
     // Загружаем информацию о соревновании
     if (!loadCompetitionInfo()) {
@@ -122,9 +120,7 @@ bool Document::save()
 
     // Для SQLite сохранение происходит автоматически
     // Просто помечаем как сохраненное
-    m_isModified = false;
     emit documentSaved(m_filePath);
-    emit documentModified(false);
 
     return true;
 }
@@ -174,10 +170,8 @@ bool Document::saveAs(const QString& filePath)
     }
 
     m_filePath = actualPath;
-    m_isModified = false;
 
     emit documentSaved(actualPath);
-    emit documentModified(false);
 
     return true;
 }
@@ -188,28 +182,10 @@ bool Document::close()
         return true;
     }
 
-    // Проверяем на несохраненные изменения
-    if (m_isModified) {
-        QMessageBox::StandardButton reply;
-        reply = QMessageBox::question(
-            nullptr, // или укажите родительский QWidget, если вызываете из виджета
-            QObject::tr("Сохранение документа"),
-            QObject::tr("Документ изменён:\n%1\n\nСохранить изменение на диск?").arg(m_filePath),
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
-            );
-
-        if (reply == QMessageBox::No) {
-            qWarning() << "Пользователь отказался перезаписывать файл:" << m_filePath;
-            return false;
-        } else save();
-    }
-
     DatabaseManager::instance().closeDatabase();
     UndoStack::instance().clear();
 
     m_isOpen = false;
-    m_isModified = false;
     m_originalData.clear();
     m_competitionId = -1;
     m_competitionName.clear();
@@ -279,8 +255,6 @@ qint64 Document::insertRecord(const QString& tableName, const QHash<QString, QVa
         // Создаем команду undo/redo
         UndoStack::instance().pushInsertCommand(tableName, id, recordData);
 
-        m_isModified = true;
-        emit documentModified(true);
         emit recordInserted(tableName, id);
 
         return id;
@@ -318,8 +292,6 @@ bool Document::updateRecord(const QString& tableName, qint64 id, const QHash<QSt
         // Создаем команду undo/redo
         UndoStack::instance().pushUpdateCommand(tableName, id, oldData, newData);
 
-        m_isModified = true;
-        emit documentModified(true);
         emit recordUpdated(tableName, id);
 
         return true;
@@ -352,8 +324,6 @@ bool Document::deleteRecord(const QString& tableName, qint64 id)
         // Создаем команду undo/redo
         UndoStack::instance().pushDeleteCommand(tableName, id, oldData);
 
-        m_isModified = true;
-        emit documentModified(true);
         emit recordDeleted(tableName, id);
 
         return true;
@@ -529,8 +499,6 @@ bool Document::createCompetition(const QString& name, const QDate& date)
     m_competitionName = name;
     m_competitionDate = date;
 
-    m_isModified = true;
-    emit documentModified(true);
     emit competitionChanged(m_competitionId);
 
     return true;
@@ -624,14 +592,6 @@ QString Document::fileName() const
 QString Document::databasePath() const
 {
     return DatabaseManager::instance().databasePath();
-}
-
-void Document::setModified(bool modified)
-{
-    if (m_isModified != modified) {
-        m_isModified = modified;
-        emit documentModified(modified);
-    }
 }
 
 bool Document::importFromCsv(const QString& filePath, const QString& tableName)

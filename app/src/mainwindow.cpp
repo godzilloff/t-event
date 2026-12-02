@@ -2191,9 +2191,6 @@ void MainWindow::importCsvWithUndo(const QString& filePath)
     // Показываем результаты
     showImportResults(importedIds.size(), records.size() - importedIds.size());
 
-    // Помечаем документ как измененный
-    m_document->setModified(true);
-
     if (importedIds.size() > 0) {
         QTimer::singleShot(100, this, [this]() {
             // Потом обновляем все таблицы
