@@ -67,7 +67,7 @@ private:
 
     void enqueue(RequestType type, const QJsonObject& payload);
     void scheduleRetry(const QString& error);
-    static QString requestTypeName(RequestType type);
+    static QString requestTypeName(RequestType t);
 
     QPointer<Document> m_document;
     PostRequestSender* m_sender;

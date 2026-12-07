@@ -53,9 +53,9 @@ public:
 
     // Информация о документе
     bool isOpen() const { return m_isOpen; }
-    QString filePath() const { return m_filePath; }
+    const QString& filePath() const { return m_filePath; }
     QString fileName() const;
-    QString competitionName() const { return m_competitionName; }
+    const QString& competitionName() const { return m_competitionName; }
     qint64 competitionId() const { return m_competitionId; }
     QString databasePath() const;
 

@@ -132,9 +132,9 @@ private:
     QString m_filterTeam;
 
     // Вспомогательный доступ к исходным колонкам по строке
-    QString ageGroupForSourceRow(int sourceRow) const;
-    QString distanceForSourceRow(int sourceRow) const;
-    QString delegationForSourceRow(int sourceRow) const;
+    QString ageGroupForSourceRow(int row) const;
+    QString distanceForSourceRow(int row) const;
+    QString delegationForSourceRow(int row) const;
 };
 
 #endif // RESULTSPROXYMODEL_H

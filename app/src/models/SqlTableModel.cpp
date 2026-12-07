@@ -15,7 +15,7 @@ SqlTableModel::SqlTableModel(QObject* parent, QSqlDatabase db)
     , m_idFieldName("id")
 {
     setEditStrategy(QSqlTableModel::OnManualSubmit);
-    qDebug() << "SqlTableModel создан, this:" << this;
+    // qDebug() << "SqlTableModel создан, this:" << this;
 }
 
 QVariant SqlTableModel::data(const QModelIndex& index, int role) const
@@ -60,10 +60,10 @@ bool SqlTableModel::setData(const QModelIndex& index, const QVariant& value, int
 
 void SqlTableModel::setTable(const QString& tableName)
 {
-    qDebug() << "SqlTableModel::setTable()";
-    qDebug() << "  Таблица:" << tableName;
-    qDebug() << "  this:" << this;
-    qDebug() << "  database().isOpen():" << database().isOpen();
+    // qDebug() << "SqlTableModel::setTable()";
+    // qDebug() << "  Таблица:" << tableName;
+    // qDebug() << "  this:" << this;
+    // qDebug() << "  database().isOpen():" << database().isOpen();
 
     QSqlRelationalTableModel::setTable(tableName);
 
@@ -77,12 +77,12 @@ void SqlTableModel::setTable(const QString& tableName)
         }
     }
 
-    qDebug() << "  Поле ID:" << m_idFieldName;
+    // qDebug() << "  Поле ID:" << m_idFieldName;
 }
 
 void SqlTableModel::setCompetitionFilter(qint64 competitionId)
 {
-    qDebug() << "SqlTableModel::setCompetitionFilter() для таблицы" << tableName();
+    // qDebug() << "SqlTableModel::setCompetitionFilter() для таблицы" << tableName();
 
     m_competitionId = competitionId;
 
@@ -105,7 +105,7 @@ void SqlTableModel::setCompetitionFilter(qint64 competitionId)
 
     if (m_competitionId > 0) {
         QString filter = QString("competition_id = %1").arg(m_competitionId);
-        qDebug() << "Устанавливаю фильтр:" << filter;
+        // qDebug() << "Устанавливаю фильтр:" << filter;
         setFilter(filter);
     } else {
         qDebug() << "Снимаю фильтр";
@@ -271,17 +271,17 @@ void SqlTableModel::hideColumns(const QList<int>& columns)
 
 bool SqlTableModel::select()
 {
-    int oldRowCount = rowCount(); // Проверяем, действительно ли изменились данные
+    const int oldRowCount = rowCount();
 
-    bool result = QSqlTableModel::select();
+    const bool result = QSqlRelationalTableModel::select();
 
     if (result) {
-        int newRowCount = rowCount();
+        const int newRowCount = rowCount();
         if (oldRowCount != newRowCount) {
-            emit dataLoaded();
-        } else {
-            emit dataLoaded(); // или не испускать, если ничего не изменилось
+            qDebug() << "Row count changed:" << oldRowCount << "->" << newRowCount;
         }
+
+        emit dataLoaded();
     }
 
     return result;

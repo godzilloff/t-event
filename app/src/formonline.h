@@ -15,7 +15,7 @@ class FormOnline : public QDialog
 public:
     explicit FormOnline(QWidget* parent = nullptr);
     ~FormOnline();
-    void setConfig(const OrgeoConfig& config);
+    void setConfig(const OrgeoConfig& c);
     OrgeoConfig config();
 signals:
     void configSaved(const OrgeoConfig& config);

@@ -31,7 +31,7 @@ public:
     bool importFromFile(const QString& filePath, QList<CsvRecord>& records);
     bool importFromString(const QString& csvData, QList<CsvRecord>& records);
     
-    QString lastError() const { return m_lastError; }
+    const QString& lastError() const { return m_lastError; }
     int importedCount() const { return m_importedCount; }
     int errorCount() const { return m_errorCount; }
     
