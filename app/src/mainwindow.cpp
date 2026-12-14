@@ -384,91 +384,55 @@ void MainWindow::initializeForDocument()
     qDebug() << "=== ИНИЦИАЛИЗАЦИЯ ДЛЯ ДОКУМЕНТА ===";
     qDebug() << "Competition ID:" << competitionId;
 
-    // 1. Создаем модели (если нужно)
+    // Курсор ожидания + защита от кликов на время загрузки
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    ui->tabWidget->setEnabled(false);
+
+    // 0. Сортировка результатов отключена на всё время загрузки
+    ui->tableResult->setSortingEnabled(false);
+
+    // 1. Модели
     if (m_tableModels.isEmpty()) {
         qDebug() << "Создаю модели...";
-        setupModels(); // Здесь создаются модели и связываются с виджетами
+        setupModels();
     }
 
-    // 2. СНАЧАЛА настраиваем видимость столбцов (до применения фильтров!)
+    // 2. Видимость столбцов
     qDebug() << "Настраиваю видимость столбцов...";
     setupColumnVisibility();
 
-    if (m_proxyModels.contains("results")) {
-        auto* proxy = m_proxyModels["results"];
-        qDebug() << "После setupColumnVisibility() - visible columns:"
-                 << proxy->visibleColumns();
-
-        // Принудительно показываем виртуальные колонки в tableView
-        int totalCols = proxy->columnCount();
-        for (int i = 0; i < totalCols; ++i) {
-            if (i >= m_tableModels["results"]->columnCount()) {
-                // Это виртуальная колонка
-                ui->tableResult->setColumnHidden(i, false);
-            }
-        }
-    }
-
-    // 3. Затем применяем фильтры и загружаем данные
-    qDebug() << "Применяю фильтры...";
+    // 3. Данные (один select() на таблицу — внутри applyCompetitionFilters)
     applyCompetitionFilters(competitionId);
     populateResultFilters();
 
-    // 4. Настраиваем делегаты
+    // 4. Делегаты и UI
     setupDelegates();
-
-    // 5. Обновляем UI
     updateWindowTitle();
     updateStatusBar();
 
-    // 6. Принудительно обновляем отображение
-    QTimer::singleShot(100, this, [this]() {
-        refreshAllTables();
-
-        if (m_proxyModels.contains("results")) {
-            auto* resultsProxy = qobject_cast<ResultsProxyModel*>(m_proxyModels["results"]);
-            if (resultsProxy) {
-                // Сбрасываем модель, чтобы view узнал о новой структуре колонок
-                resultsProxy->resetModelStructure();
-
-                // Пересчитываем ранги
-                resultsProxy->recalculateRanks();
-
-                ui->tableResult->setSortingEnabled(false);
-
-                // Принудительно обновляем представление
-                ui->tableResult->viewport()->update();
-                ui->tableResult->reset();
-
-                qDebug() << "Results model reset and updated, columnCount:" << resultsProxy->columnCount();
-            }
-        }
-
-        // Убеждаемся, что все колонки видимы в QTableView
-        ui->tableResult->resizeColumnsToContents();
-    });
-
-    // После всех настроек принудительно обновляем представление результатов
+    // 5. ОДИН явный пересчёт — синхронный
     if (m_proxyModels.contains("results")) {
-        auto* resultsProxy = qobject_cast<ResultsProxyModel*>(m_proxyModels["results"]);
-        if (resultsProxy) {
-            // Сбрасываем модель, чтобы view узнал о новой структуре колонок
-            resultsProxy->resetModelStructure();
-
-            // Пересчитываем ранги
-            resultsProxy->recalculateRanks();
-
-            // Принудительно обновляем представление
-            ui->tableResult->reset();
-
-            qDebug() << "Results model reset and updated, columnCount:" << resultsProxy->columnCount();
+        if (auto* rp = qobject_cast<ResultsProxyModel*>(m_proxyModels["results"])) {
+            rp->resetModelStructure();       // только сброс структуры
+            rp->recalculateRanks();          // синхронный rebuildCache()
+            qDebug() << "Results rebuilt, columnCount:" << rp->columnCount();
         }
     }
-    // debugTableColumns();
 
+    // 6. Обновление вида
+    ui->tableResult->resizeColumnsToContents();
+    ui->tableResult->viewport()->update();
+
+    // 7. Сортировка включается ПОСЛЕ готовности данных
+    ui->tableResult->setSortingEnabled(true);
+
+    // 8. ResultProcessor
     m_resultProcessor.reset(new ResultProcessor(m_document, this));
     connect(m_resultProcessor.data(), &ResultProcessor::resultProcessed,
             this, &MainWindow::onResultProcessed);
+
+    ui->tabWidget->setEnabled(true);
+    QApplication::restoreOverrideCursor();
 
     qDebug() << "=== ИНИЦИАЛИЗАЦИЯ ЗАВЕРШЕНА ===";
 }
@@ -488,7 +452,7 @@ void MainWindow::applyCompetitionFilters(qint64 competitionId)
             tableName == "distances" || tableName == "age_groups") {
 
             QString filter = QString("competition_id = %1").arg(competitionId);
-            qDebug() << "  Устанавливаю фильтр для" << tableName << ":" << filter;
+            // qDebug() << "  Устанавливаю фильтр для" << tableName << ":" << filter;
 
             model->setFilter(filter);
 
@@ -512,7 +476,7 @@ void MainWindow::applyCompetitionFilters(qint64 competitionId)
                                  "participant_id IN (SELECT id FROM participants WHERE competition_id = %1)"
                                  ).arg(competitionId);
 
-            qDebug() << "  Устанавливаю фильтр для results:" << filter;
+            // qDebug() << "  Устанавливаю фильтр для results:" << filter;
             model->setFilter(filter);
 
             if (!model->select()) {
@@ -525,16 +489,6 @@ void MainWindow::applyCompetitionFilters(qint64 competitionId)
 
             if (m_proxyModels.contains("results")) {
                 m_proxyModels["results"]->invalidate();
-
-                // Пересчитываем места
-                if (ResultsProxyModel* resultsProxy =
-                    qobject_cast<ResultsProxyModel*>(m_proxyModels["results"])) {
-
-                    // Добавляем отложенный пересчет
-                    QTimer::singleShot(100, resultsProxy, [resultsProxy]() {
-                        resultsProxy->recalculateRanks();
-                    });
-                }
             }
         }
     }
@@ -942,7 +896,7 @@ void MainWindow::setupModels()
     QStringList tables = {"participants", "results", "delegations", "distances", "age_groups"};
 
     for (const QString& tableName : tables) {
-        qDebug() << "Создаю модель для:" << tableName;
+        // qDebug() << "Создаю модель для:" << tableName;
 
         SqlTableModel* model = nullptr;
         AbstractProxyModel* proxy = nullptr;
@@ -996,9 +950,9 @@ void MainWindow::setupModels()
         m_proxyModels[tableName] = proxy;
 
         // Подключаем сигнал о загрузке данных (для отладки)
-        connect(model, &SqlTableModel::dataLoaded, this, [ tableName]() {
-            qDebug() << "Данные загружены для таблицы:" << tableName;
-        });
+        // connect(model, &SqlTableModel::dataLoaded, this, [ tableName]() {
+        //     qDebug() << "Данные загружены для таблицы:" << tableName;
+        // });
     }
 
     // Связываем с виджетами
@@ -1123,7 +1077,7 @@ void MainWindow::updateCompetitionFilters()
                 tableName == "distances" || tableName == "age_groups") {
 
                 QString filter = QString("competition_id = %1").arg(competitionId);
-                qDebug() << "  Устанавливаю фильтр для" << tableName << ":" << filter;
+                // qDebug() << "  Устанавливаю фильтр для" << tableName << ":" << filter;
 
                 // Сначала сбрасываем старый фильтр
                 it.value()->setFilter(QString());
@@ -1137,8 +1091,8 @@ void MainWindow::updateCompetitionFilters()
                     qDebug() << "Ошибка select() для" << tableName << ":"
                              << it.value()->lastError().text();
                 } else {
-                    qDebug() << "  Таблица" << tableName << "загружена, строк:"
-                             << it.value()->rowCount();
+                    // qDebug() << "  Таблица" << tableName << "загружена, строк:"
+                             // << it.value()->rowCount();
                 }
             }
         }
@@ -1314,7 +1268,7 @@ void MainWindow::refreshAllTables()
 {
     qDebug() << "\n=== ВЫЗОВ refreshAllTables() ===";
 
-    if (!m_document || m_document->isOpen()) {
+    if (!m_document || !m_document->isOpen()) {
         qDebug() << "Документ не открыт, пропускаю обновление";
         return;
     }
@@ -1453,12 +1407,6 @@ void MainWindow::refreshTable(const QString& tableName)
         if (m_proxyModels.contains(tableName)) {
             if (auto* proxy = m_proxyModels.value(tableName)) {
                 proxy->invalidate();          // фильтр + сортировка
-            }
-        }
-
-        if (tableName == "results") {
-            if (auto* rp = qobject_cast<ResultsProxyModel*>(m_proxyModels.value("results"))) {
-                rp->recalculateRanks();
             }
         }
     }
@@ -1868,7 +1816,7 @@ void MainWindow::displayCardData(const SportIdent::CardData& cardData) {
 
 void MainWindow::connectModelsToWidgets()
 {
-    qDebug() << "Связываю модели с виджетами...";
+    // qDebug() << "Связываю модели с виджетами...";
 
     // Сначала связываем обычные модели
     if (m_proxyModels.contains("participants")) {

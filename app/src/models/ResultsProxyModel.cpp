@@ -6,6 +6,7 @@
 #include <QSqlError>
 #include <QDebug>
 #include <algorithm>
+#include <QTimer>
 #include <QTime>
 #include <QDateTime>
 #include <QColor>
@@ -51,8 +52,6 @@ void ResultsProxyModel::setSourceModel(QAbstractItemModel* sourceModel)
                 this, [this]() { m_cacheValid = false; rebuildCache(); });
         connect(sourceModel, &QAbstractItemModel::rowsRemoved,
                 this, [this]() { m_cacheValid = false; rebuildCache(); });
-
-        updateSourceColumnCount();
     }
 }
 
@@ -62,16 +61,10 @@ void ResultsProxyModel::updateSourceColumnCount()
 
     int newCount = sourceModel()->columnCount();
     if (newCount != m_sourceColumnCount && newCount > 0) {
-        qDebug() << "ResultsProxyModel::updateSourceColumnCount - source columns:"
-                 << newCount << "(was:" << m_sourceColumnCount << ")";
-
         beginResetModel();
         m_sourceColumnCount = newCount;
         m_cacheValid = false;
         endResetModel();
-
-        // Перестраиваем кеш после изменения структуры
-        rebuildCache();
     }
 }
 
@@ -85,15 +78,21 @@ void ResultsProxyModel::onSourceDataChanged(const QModelIndex& topLeft,
     m_cacheValid = false;
 
     // Если данные изменились, пересчитываем кеш
-    rebuildCache();
+    // rebuildCache();
+
+    // Уведомляем view, что виртуальные колонки надо перерисовать
+    if (this->rowCount() > 0) {
+        QModelIndex tl = index(0, m_sourceColumnCount);
+        QModelIndex br = index(this->rowCount() - 1, m_sourceColumnCount + ResultColumn::VIRTUAL_COLUMN_COUNT - 1);
+        emit dataChanged(tl, br, {Qt::DisplayRole, Qt::UserRole});
+    }
 }
 
 int ResultsProxyModel::columnCount(const QModelIndex& parent) const
 {
     Q_UNUSED(parent);
     if (!sourceModel()) return 0;
-
-    return m_sourceColumnCount + ResultColumn::VIRTUAL_COLUMN_COUNT;
+    return sourceModel()->columnCount() + ResultColumn::VIRTUAL_COLUMN_COUNT;
 }
 
 int ResultsProxyModel::rowCount(const QModelIndex& parent) const
@@ -163,8 +162,10 @@ QVariant ResultsProxyModel::data(const QModelIndex& index, int role) const
         return QVariant();
     }
 
+    const int srcCols = sourceModel()->columnCount();
+
     // Для обычных колонок используем базовую реализацию
-    if (index.column() < m_sourceColumnCount) {
+    if (srcCols > 0 && index.column() < srcCols) {
         // Обработка временных колонок
         if (role == Qt::DisplayRole) {
             int col = index.column();
@@ -182,8 +183,8 @@ QVariant ResultsProxyModel::data(const QModelIndex& index, int role) const
     }
 
     // Для виртуальных колонок
-    if (!m_cacheValid) {
-        const_cast<ResultsProxyModel*>(this)->rebuildCache();
+    if (!m_cacheValid || srcCols <= 0) {
+        return QVariant();
     }
 
     // Получаем ID результата из internalId
@@ -388,15 +389,18 @@ bool ResultsProxyModel::lessThan(const QModelIndex& source_left, const QModelInd
     }
 
     // Сортировка по виртуальной колонке
+    // if (!m_cacheValid) {
+    //     const_cast<ResultsProxyModel*>(this)->rebuildCache();
+    // }
     if (!m_cacheValid) {
-        const_cast<ResultsProxyModel*>(this)->rebuildCache();
+        return false;               // тихо, без warning
     }
 
     qint64 leftId = sourceModel()->data(source_left).toLongLong();
     qint64 rightId = sourceModel()->data(source_right).toLongLong();
 
     if (!m_resultsCache.contains(leftId) || !m_resultsCache.contains(rightId)) {
-        qWarning() << "ResultsProxyModel::lessThan - ID not found in cache:" << leftId << rightId;
+        // qWarning() << "ResultsProxyModel::lessThan - ID not found in cache:" << leftId << rightId;
         return false;
     }
 
@@ -668,10 +672,6 @@ void ResultsProxyModel::setVisibleColumns(const QList<int>& columns)
     qDebug() << "  m_visibleColumns теперь:" << m_visibleColumns;
 
     endResetModel();
-
-    if (sourceModel() && sourceModel()->rowCount() > 0) {
-        rebuildCache();
-    }
 }
 
 bool ResultsProxyModel::filterAcceptsColumn(int sourceColumn, const QModelIndex& sourceParent) const
@@ -707,7 +707,6 @@ void ResultsProxyModel::resetModelStructure()
 {
     beginResetModel();
     m_cacheValid = false;
-    updateSourceColumnCount();
     endResetModel();
 }
 
