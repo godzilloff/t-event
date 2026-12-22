@@ -83,3 +83,19 @@ QString formatTenths(qint64 tenths)
         .arg(s, 2, 10, QLatin1Char('0'))
         .arg(t);
 }
+
+QString formatDbDateTime(const QDateTime& dt)
+{
+    return dt.isValid() ? dt.toString("yyyy.MM.dd HH:mm:ss.zzz") : QString();
+}
+
+QDateTime parseDbDateTime(const QString& s)
+{
+    if (s.isEmpty()) return {};
+    QDateTime dt = QDateTime::fromString(s, "yyyy.MM.dd HH:mm:ss.zzz");
+    if (!dt.isValid()) dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
+    if (!dt.isValid()) dt = QDateTime::fromString(s, "yyyy-MM-dd HH:mm:ss.zzz");
+    if (!dt.isValid()) dt = QDateTime::fromString(s, Qt::ISODate);
+    if (!dt.isValid()) dt = QDateTime::fromString(s, Qt::ISODateWithMs);
+    return dt;
+}

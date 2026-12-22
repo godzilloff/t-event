@@ -280,7 +280,7 @@ void ResultPrinter::drawFooter(QPainter& painter, int& y)
     painter.setPen(QPen(Qt::gray, 1));
     
     QDateTime now = QDateTime::currentDateTime();
-    QString footer = QString("Распечатано: %1").arg(now.toString("dd.MM.yyyy HH:mm:ss"));
+    QString footer = QString("Распечатано: %1").arg(now.toString("yyyy.MM.dd HH:mm:ss"));
     
     QRect footerRect(margin, y, width - 2*margin, 15);
     painter.drawText(footerRect, Qt::AlignCenter, footer);

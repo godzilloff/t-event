@@ -172,6 +172,9 @@ void ResultEditDialog::loadData()
         QDateTime dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
         if (dt.isValid()) return dt.time();
 
+        dt = QDateTime::fromString(s, "yyyy.MM.dd HH:mm:ss.zzz");
+        if (dt.isValid()) return dt.time();
+
         // ── Дополнительные (на случай миграции / ручного ввода) ──
         dt = QDateTime::fromString(s, Qt::ISODate);
         if (dt.isValid()) return dt.time();
@@ -252,14 +255,17 @@ QHash<QString, QVariant> ResultEditDialog::collectFormData()
     QHash<QString, QVariant> fdata;
     fdata["participant_id"] = m_participantId;
 
-    // Достаём дату из оригинальной строки (формат dd.MM.yyyy HH:mm:ss.zzz),
+    // Достаём дату из оригинальной строки,
     // чтобы при изменении времени не потерять дату соревнования.
     auto dateFromOriginal = [this](const QString& key) -> QDate {
         const QString s = m_originalData.value(key).toString().trimmed();
         if (s.isEmpty()) return QDate::currentDate();
 
         // Основной формат
-        QDateTime dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
+        QDateTime dt = QDateTime::fromString(s, "yyyy.MM.dd HH:mm:ss.zzz");
+        if (dt.isValid()) return dt.date();
+
+        dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
         if (dt.isValid()) return dt.date();
 
         // Fallback на ISO
@@ -276,7 +282,7 @@ QHash<QString, QVariant> ResultEditDialog::collectFormData()
 
     auto buildDateTimeStr = [](const QDate& d, const QTime& t) {
         // Тот же формат, что используется в БД
-        return QDateTime(d, t).toString("dd.MM.yyyy HH:mm:ss.zzz");
+        return QDateTime(d, t).toString("yyyy.MM.dd HH:mm:ss.zzz");
     };
 
     const QTime start  = m_editStart ->time();

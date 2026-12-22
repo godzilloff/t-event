@@ -11,4 +11,7 @@ static QString formatDurationTenths(qint64 msecs);
 qint64 tenthsOfDay(const QDateTime& dt);
 QString formatTenths(qint64 tenths);
 
+QString formatDbDateTime(const QDateTime& dt);
+QDateTime parseDbDateTime(const QString& s);
+
 #endif // FUNCTIONS_H

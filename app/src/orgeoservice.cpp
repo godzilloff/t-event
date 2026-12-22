@@ -116,7 +116,7 @@ QJsonObject OrgeoService::buildPersonObject(qint64 participantId, qint64 resultI
     // Год рождения (обязательное поле с 08.08.2022)
     const QString bd = r["birth_date"].toString();
     if (!bd.isEmpty()) {
-        QDate d = QDate::fromString(bd, Qt::ISODate);
+        QDate d = QDate::fromString(bd, "yyyy.MM.dd");
         if (d.isValid()) person["year"] = d.year();
     }
 
@@ -131,7 +131,8 @@ QJsonObject OrgeoService::buildPersonObject(qint64 participantId, qint64 resultI
     // Время старта — секунды от начала суток
     const QString startStr = r["start_time"].toString();
     if (!startStr.isEmpty()) {
-        QDateTime dt = QDateTime::fromString(startStr, "dd.MM.yyyy HH:mm:ss.zzz");
+        QDateTime dt = QDateTime::fromString(startStr, "yyyy.MM.dd HH:mm:ss.zzz");
+        if (!dt.isValid()) dt = QDateTime::fromString(startStr, "dd.MM.yyyy HH:mm:ss.zzz");
         if (!dt.isValid()) dt = QDateTime::fromString(startStr, Qt::ISODate);
         if (dt.isValid()) {
             const QTime t = dt.time();
@@ -178,7 +179,10 @@ QJsonArray OrgeoService::buildSplitsArray(qint64 resultId)
         QDateTime dt = QDateTime::fromString(r["visit_time"].toString(), Qt::ISODate);
         if (!dt.isValid())
             dt = QDateTime::fromString(r["visit_time"].toString(),
-                                       "dd.MM.yyyy HH:mm:ss.zzz");
+                                       "yyyy.MM.dd HH:mm:ss.zzz");
+        if (!dt.isValid())
+            dt = QDateTime::fromString(r["visit_time"].toString(),
+                                       "dd.MM.yyyyd HH:mm:ss.zzz");
         if (dt.isValid()) {
             const QTime t = dt.time();
             s["time"] = t.hour()*3600000 + t.minute()*60000

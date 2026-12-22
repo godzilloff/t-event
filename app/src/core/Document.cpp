@@ -225,7 +225,7 @@ bool Document::loadCompetitionInfo()
         m_competitionId = competitions.first();
         auto compData = db.readRecord("competitions", m_competitionId);
         m_competitionName = compData["name"].toString();
-        m_competitionDate = QDate::fromString(compData["date"].toString(), Qt::ISODate);
+        m_competitionDate = QDate::fromString(compData["date"].toString(), "yyyy.MM.dd HH:mm:ss.zzz");
         db.setCurrentCompetitionId(m_competitionId);
     }
 
@@ -401,7 +401,7 @@ bool Document::setCurrentCompetition(qint64 id)
 
     m_competitionId = id;
     m_competitionName = compData["name"].toString();
-    m_competitionDate = QDate::fromString(compData["date"].toString(), Qt::ISODate);
+    m_competitionDate = QDate::fromString(compData["date"].toString(), "yyyy.MM.dd HH:mm:ss.zzz");
     db.setCurrentCompetitionId(id);
 
     emit competitionChanged(id);

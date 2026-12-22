@@ -73,6 +73,8 @@
 #include "print/PrintPreviewWidget.h"
 #include "print/ResultPrinter.h"
 
+#include "functions.h"
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
     ui(new Ui::MainWindow),
@@ -779,19 +781,12 @@ PrintResultData MainWindow::getPrintDataForParticipant(qint64 participantId, qin
         // Времена
         QString startTimeStr = record["race_start_time"].toString();
         if (!startTimeStr.isEmpty()) {
-            data.startTime = QDateTime::fromString(startTimeStr, Qt::ISODate);
-            // Если не распарсилось, пробуем другой формат
-            if (!data.startTime.isValid()) {
-                data.startTime = QDateTime::fromString(startTimeStr, "dd.MM.yyyy HH:mm:ss.zzz");
-            }
+            data.startTime = parseDbDateTime(startTimeStr);
         }
 
         QString finishTimeStr = record["finish_time"].toString();
         if (!finishTimeStr.isEmpty()) {
-            data.finishTime = QDateTime::fromString(finishTimeStr, Qt::ISODate);
-            if (!data.finishTime.isValid()) {
-                data.finishTime = QDateTime::fromString(finishTimeStr, "dd.MM.yyyy HH:mm:ss.zzz");
-            }
+            data.finishTime = parseDbDateTime(finishTimeStr);
         }
 
         // Результат в секундах
@@ -817,7 +812,7 @@ PrintResultData MainWindow::getPrintDataForParticipant(qint64 participantId, qin
         if (!dateStr.isEmpty()) {
             data.competitionDate = QDate::fromString(dateStr, Qt::ISODate);
             if (!data.competitionDate.isValid()) {
-                data.competitionDate = QDate::fromString(dateStr, "dd.MM.yyyy");
+                data.competitionDate = QDate::fromString(dateStr, "yyyy.MM.dd");
             }
         }
         if (!data.competitionDate.isValid()) {
@@ -2078,7 +2073,7 @@ void MainWindow::importCsvWithUndo(const QString& filePath)
             int year = record.birthYear.toInt(&ok);
             if (ok && year >= 1900 && year <= QDate::currentDate().year()) {
                 QDate birthDate(year, 1, 1);
-                fdata["birth_date"] = birthDate.toString(Qt::ISODate);
+                fdata["birth_date"] = birthDate.toString("yyyy.MM.dd HH:mm:ss.zzz");
             }
         }
 

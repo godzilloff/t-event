@@ -216,7 +216,7 @@ void PersonEditDialog::createMainTab(QWidget* tab)
     m_editBirthDate->setCalendarPopup(true);
     m_editBirthDate->setDate(QDate::currentDate().addYears(-20));
     m_editBirthDate->setMaximumDate(QDate::currentDate());
-    m_editBirthDate->setDisplayFormat("dd.MM.yyyy");
+    m_editBirthDate->setDisplayFormat("yyyy.MM.dd");
     m_editBirthDate->setMaximumWidth(120);
     m_formLayout->addRow(m_labelBirthDate, m_editBirthDate);
 
@@ -470,7 +470,13 @@ void PersonEditDialog::loadData()
     if (m_editBirthDate && !m_isTeam) {
         QString birthDateStr = m_originalData.value("birth_date").toString();
         if (!birthDateStr.isEmpty()) {
-            QDate date = QDate::fromString(birthDateStr, Qt::ISODate);
+            QDate date = QDate::fromString(birthDateStr, "yyyy.MM.dd");
+            if (!date.isValid()) {
+                date = QDate::fromString(birthDateStr, "yyyy-MM-dd");
+            }
+            if (!date.isValid()) {
+                date = QDate::fromString(birthDateStr, "dd.MM.yyyy");
+            }
             if (date.isValid()) {
                 m_editBirthDate->setDate(date);
                 qDebug() << "Установлена дата рождения:" << birthDateStr;
@@ -614,7 +620,7 @@ QHash<QString, QVariant> PersonEditDialog::collectFormData()
         fdata["gender"] = QVariant();
     } else {
         fdata["full_name"] = m_editName->text().trimmed();
-        fdata["birth_date"] = m_editBirthDate->date().toString(Qt::ISODate);
+        fdata["birth_date"] = m_editBirthDate->date().toString("yyyy.MM.dd");
         fdata["gender"] = m_comboGender->currentText();
         fdata["team_name"] = QVariant();
         fdata["team_size"] = QVariant();

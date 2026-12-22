@@ -595,7 +595,7 @@ bool DatabaseManager::createCompetition(const QString& name, const QDate& date)
 
     QHash<QString, QVariant> data;
     data["name"] = name;
-    data["date"] = date.toString(Qt::ISODate);
+    data["date"] = date.toString("yyyy.MM.dd HH:mm:ss.zzz");
 
     qint64 id = -1;
     if (createRecord("competitions", data, &id)) {

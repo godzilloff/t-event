@@ -762,6 +762,12 @@ QString ResultsProxyModel::extractTimeFromDateTime(const QString& dateTimeStr) c
         return formatTimeWithPrecision(dt.time());
     }
 
+    // Формат с миллисекундами: "yyyy.MM.dd HH:mm:ss.zzz"
+    dt = QDateTime::fromString(dateTimeStr, "yyyy.MM.dd HH:mm:ss.zzz");
+    if (dt.isValid()) {
+        return formatTimeWithPrecision(dt.time());
+    }
+
     // Формат с миллисекундами: "yyyy-MM-dd HH:mm:ss.zzz"
     dt = QDateTime::fromString(dateTimeStr, "yyyy-MM-dd HH:mm:ss.zzz");
     if (dt.isValid()) {

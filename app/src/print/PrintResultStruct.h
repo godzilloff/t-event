@@ -46,7 +46,7 @@ struct PrintResultData {
     }
     
     QString formattedDate() const {
-        return competitionDate.toString("dd.MM.yyyy");
+        return competitionDate.toString("yyyy.MM.dd");
     }
 };
 

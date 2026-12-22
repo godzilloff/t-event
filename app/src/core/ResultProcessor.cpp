@@ -201,13 +201,11 @@ qint64 ResultProcessor::createResultRecord(const SportIdent::CardData& cardData,
     
     // Сохраняем времена в ISO формате
     if (cardData.startTime.isValid()) {
-        //resultData["start_time"] = cardData.startTime.toString(Qt::ISODate);
-        resultData["start_time"] = cardData.startTime.toString("dd.MM.yyyy HH:mm:ss.zzz");
+        resultData["start_time"] = cardData.startTime.toString("yyyy.MM.dd HH:mm:ss.zzz");
     }
     
     if (cardData.finishTime.isValid()) {
-        //resultData["finish_time"] = cardData.finishTime.toString(Qt::ISODate);
-        resultData["finish_time"] = cardData.finishTime.toString("dd.MM.yyyy HH:mm:ss.zzz");
+        resultData["finish_time"] = cardData.finishTime.toString("yyyy.MM.dd HH:mm:ss.zzz");
     }
     
     // Вычисляем результат в секундах
@@ -243,6 +241,7 @@ void ResultProcessor::saveControlPointTimes(qint64 resultId,
     
     auto& db = DatabaseManager::instance();
     db.beginTransaction();
+    bool success = true;
     
     for (int i = 0; i < punches.size(); ++i) {
         const auto& punch = punches[i];
@@ -250,15 +249,19 @@ void ResultProcessor::saveControlPointTimes(qint64 resultId,
         QHash<QString, QVariant> cpData;
         cpData["result_id"] = resultId;
         cpData["control_point_id"] = punch.controlCode;
-        cpData["visit_time"] = punch.timestamp.toString(Qt::ISODate);
+        cpData["visit_time"] = punch.timestamp.toString("yyyy.MM.dd HH:mm:ss.zzz");
         cpData["order_number"] = i + 1;
         
         // Используем прямой доступ к БД, чтобы не создавать отдельные команды undo
         // для каждой отметки (это засорило бы историю)
-        DatabaseManager::instance().createRecord("control_point_times", cpData);
+        if (!DatabaseManager::instance().createRecord("control_point_times", cpData)) {
+            success = false;
+            break;
+        }
     }
     
-    db.commitTransaction();
+    if (success) db.commitTransaction();
+    else db.rollbackTransaction();
 }
 
 PrintResultData ResultProcessor::getPrintDataForParticipant(qint64 participantId) const
@@ -302,23 +305,12 @@ PrintResultData ResultProcessor::getPrintDataForParticipant(qint64 participantId
         data.ageGroup = record["age_group_name"].toString();
         data.delegationName = record["delegation_name"].toString();
 
-        // Времена
-        // QString startTimeStr = record["start_time"].toString();
-        // if (!startTimeStr.isEmpty()) {
-        //     data.startTime = QDateTime::fromString(startTimeStr, Qt::ISODate);
-        // }
-
-        // QString finishTimeStr = record["finish_time"].toString();
-        // if (!finishTimeStr.isEmpty()) {
-        //     data.finishTime = QDateTime::fromString(finishTimeStr, Qt::ISODate);
-        // }
-
         // Парсинг времени с поддержкой обоих форматов
         auto parseDateTime = [](const QString& s) -> QDateTime {
             if (s.isEmpty()) return {};
             QDateTime dt = QDateTime::fromString(s, Qt::ISODate);
-            if (!dt.isValid())
-                dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
+            if (!dt.isValid()) dt = QDateTime::fromString(s, Qt::ISODate);
+            if (!dt.isValid()) dt = QDateTime::fromString(s, "dd.MM.yyyy HH:mm:ss.zzz");
             return dt;
         };
 
@@ -404,7 +396,7 @@ void ResultProcessor::appendCardDataToBackup(const SportIdent::CardData& cardDat
 
     QString line;
     line.reserve(160);
-    line += QDate::currentDate().toString(QStringLiteral("dd.MM.yyyy"));
+    line += QDate::currentDate().toString(QStringLiteral("yyyy.MM.dd"));
     line += QLatin1Char(';');
     line += formatTenths(nowTenths);
     line += QLatin1Char(';');
@@ -445,7 +437,7 @@ void ResultProcessor::appendChipBibMapping(uint32_t cardNumber, const QString& b
 
     QString line;
     line.reserve(64);
-    line += QDateTime::currentDateTime().toString("dd.MM.yyyy;HH:mm:ss");
+    line += QDateTime::currentDateTime().toString("yyyy.MM.dd;HH:mm:ss");
     line += QLatin1Char(';');
     line += QString::number(cardNumber);
     line += QLatin1Char(';');
