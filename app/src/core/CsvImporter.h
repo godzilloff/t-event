@@ -35,9 +35,6 @@ public:
     int importedCount() const { return m_importedCount; }
     int errorCount() const { return m_errorCount; }
     
-    // Основной метод импорта в базу данных
-    bool importToDatabase(const QString& filePath, qint64 competitionId);
-    
 signals:
     void progressChanged(int current, int total);
     void importFinished(int successCount, int errorCount);

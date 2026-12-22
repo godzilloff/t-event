@@ -64,8 +64,6 @@ public:
     bool updateRecord(const QString& tableName, qint64 id, const QHash<QString, QVariant>& data);
     bool deleteRecord(const QString& tableName, qint64 id);
 
-    // Обработка результатов
-    bool addResult(const SportIdent::CardData& cardData, qint64 participantId = -1);
     // Поиск участника по номеру карты
     qint64 findParticipantByChipNumber(uint32_t chipNumber) const;
     // Проверка существования результата
